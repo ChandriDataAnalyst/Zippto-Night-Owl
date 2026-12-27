@@ -23,7 +23,7 @@ revenue, delivery performance and customer activity.
 
 # Load processed data
 orders = pd.read_csv(
-    "../data/processed/launch_delivered_orders.csv"
+    data/processed/launch_delivered_orders.csv.gz
 )
 # Load experiment assignment data
 experiment = pd.read_csv(
