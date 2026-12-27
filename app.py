@@ -23,11 +23,12 @@ revenue, delivery performance and customer activity.
 
 # Load processed data
 orders = pd.read_csv(
-    data/processed/launch_delivered_orders.csv.gz
+    "data/processed/launch_delivered_orders.csv.gz"
 )
+
 # Load experiment assignment data
 experiment = pd.read_csv(
-    data/raw/extracted/experiment_assignment.csv
+    "data/raw/extracted/experiment_assignment.csv"
 )
 
 # Connect experiment group to customer orders
@@ -100,36 +101,40 @@ experiment_group = st.sidebar.selectbox(
     ]
 )
 
-# Apply the first four filters
+# Apply first four filters
 filtered = orders[
     (orders["time_period"].isin(periods)) &
     (orders["city"].isin(cities)) &
     (orders["order_hour_ist"].isin(selected_hours)) &
     (orders["week"].isin(weeks))
-]
+].copy()
 
-# Apply experiment filter only when selected
+# Apply experiment filter
 if experiment_group == "control":
     filtered = filtered[
         filtered["experiment_group"] == "control"
-    ]
+    ].copy()
 
 elif experiment_group == "free_delivery":
     filtered = filtered[
         filtered["experiment_group"] == "free_delivery"
-    ]
+    ].copy()
 
 elif experiment_group == "Not assigned":
     filtered = filtered[
         filtered["experiment_group"].isna()
-    ]
-
+    ].copy()
 
 # Key performance indicators
 total_orders = len(filtered)
 total_gmv = filtered["gmv"].sum()
-average_order_value = filtered["gmv"].mean()
-# Contribution margin per order
+
+average_order_value = (
+    filtered["gmv"].mean()
+    if total_orders > 0 else 0
+)
+
+# Contribution margin calculation
 filtered["rider_cost"] = filtered["order_hour_ist"].apply(
     lambda hour: 58 if 0 <= hour <= 3
     else 42 if hour in [4, 5, 22, 23]
@@ -149,8 +154,12 @@ filtered["contribution"] = (
     - filtered["packaging_cost"]
 )
 
-contribution_per_order = filtered["contribution"].mean()
+contribution_per_order = (
+    filtered["contribution"].mean()
+    if total_orders > 0 else 0
+)
 
+# Display KPIs
 col1, col2, col3, col4 = st.columns(4)
 
 col1.metric(
@@ -167,10 +176,12 @@ col3.metric(
     "Average Order Value",
     f"₹{average_order_value:,.2f}"
 )
+
 col4.metric(
-    "Contribution Margin / Order", 
+    "Contribution Margin / Order",
     f"₹{contribution_per_order:,.2f}"
-    )
+)
+
 st.divider()
 
 # Chart 1: Day vs Night Orders
@@ -221,7 +232,7 @@ if "is_on_time" in filtered.columns:
     st.pyplot(fig)
     plt.close(fig)
 
-# Order data preview
+# Chart 4: Order Data Preview
 st.subheader("4. Order Data Preview")
 
 st.dataframe(
@@ -229,13 +240,7 @@ st.dataframe(
     use_container_width=True
 )
 
-# Footer
-st.success(
-    "Zippto Night Owl Dashboard Loaded Successfully!"
-)
-
-# Chart 4: Contribution Margin Comparison
-
+# Chart 5: Contribution Margin Comparison
 st.subheader("5. Contribution Margin Per Order")
 
 margin_data = pd.Series({
@@ -244,7 +249,6 @@ margin_data = pd.Series({
 })
 
 fig, ax = plt.subplots(figsize=(8, 4))
-
 margin_data.plot(kind="bar", ax=ax)
 
 ax.set_ylabel("Contribution Margin (₹)")
@@ -258,8 +262,8 @@ st.info(
     "Day contribution: ₹97.17 per order | "
     "Night contribution: -₹21.52 per order"
 )
-# Night Repeat Customer Rate
 
+# Chart 6: Night Repeat Customer Rate
 st.subheader("6. Night Repeat Customer Rate")
 
 repeat_data = pd.Series({
@@ -280,7 +284,6 @@ plt.close(fig)
 st.info("Night repeat customer rate: 85.72%")
 
 # Chart 7: Night Contribution Margin by City
-
 st.divider()
 st.subheader("7. Night Contribution Margin by City")
 
@@ -305,9 +308,7 @@ plt.tight_layout()
 st.pyplot(fig)
 plt.close(fig)
 
-
 # Chart 8: Day vs Night Refund Rate
-
 st.divider()
 st.subheader("8. Day vs Night Refund Rate")
 
@@ -334,9 +335,7 @@ st.info(
     "Day refund rate: 1.66% | Night refund rate: 3.71%"
 )
 
-
 # Chart 9: Free Delivery Experiment
-
 st.divider()
 st.subheader("9. Free Delivery vs Control Experiment")
 
@@ -361,4 +360,7 @@ plt.close(fig)
 
 st.success("Free Delivery Experiment Lift: 14.85%")
 
-
+# Footer
+st.success(
+    "Zippto Night Owl Dashboard Loaded Successfully!"
+)
