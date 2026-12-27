@@ -27,7 +27,7 @@ orders = pd.read_csv(
 )
 # Load experiment assignment data
 experiment = pd.read_csv(
-    "../data/raw/extracted/experiment_assignment.csv"
+    data/raw/extracted/experiment_assignment.csv
 )
 
 # Connect experiment group to customer orders
